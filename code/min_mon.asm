@@ -76,6 +76,10 @@ RES_vec
 ;   LDA #$1F        	; 8-N-1, 19200 baud
     STA ACIA_CTL       	; set control register
 
+; set up 8255A and release the IEC bus
+
+	JSR	IEC_INIT
+
 ; set up vectors and interrupt code, copy them to page 2
 
 	LDY	#END_CODE-LAB_vec	; set index/count
@@ -217,18 +221,19 @@ KBDin
 LAB_nobyw
 	CLC				; flag no byte received
 	RTS
-no_load
-	RTS				; empty load vector for EhBASIC
-no_save				; empty save vector for EhBASIC
-	RTS 	
+
+; IEC bus (Commodore 1541, SD2IEC) driver, LOAD and SAVE
+
+	!src "iec.asm"
+	!src "iec_basic.asm"
 
 ; vector tables
 
 LAB_vec
 	!16	KBDin		; byte in from simulated ACIA
 	!16	VDPout		; byte out to simulated ACIA
-	!16	no_load		; null load vector for EhBASIC
-	!16	no_save		; null save vector for EhBASIC
+	!16	IEC_LOAD	; load vector for EhBASIC
+	!16	IEC_SAVE	; save vector for EhBASIC
 
 ; EhBASIC IRQ support
 

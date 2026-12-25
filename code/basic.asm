@@ -405,6 +405,11 @@ TK_LEFTS		= TK_VPTR+1		; LEFT$ token
 TK_RIGHTS		= TK_LEFTS+1	; RIGHT$ token
 TK_MIDS		= TK_RIGHTS+1	; MID$ token
 
+; DISK is a command, but it is last here so all other tokens keep their values and
+; saved programs still work. LAB_1609 handles it separately
+
+TK_DISK		= TK_MIDS+1		; DISK token
+
 ; offsets from a base of X or Y
 
 PLUS_0		= $00		; X or Y plus 0
@@ -1598,6 +1603,12 @@ LAB_1602
 	JMP	LAB_LET		; else go do implied LET
 
 LAB_1609
+	CMP	#(TK_DISK-$80)*2	; compare normalised token * 2 with DISK
+	BNE	LAB_160A		; branch if not DISK
+
+	JMP	IEC_DISKV		; go do DISK
+
+LAB_160A
 	CMP	#(TK_TAB-$80)*2	; compare normalised token * 2 with TAB
 	BCS	LAB_15D9		; branch if A>=TAB (do syntax error then warm start)
 					; only tokens before TAB can start a line
@@ -8769,6 +8780,7 @@ LAB_FTPM	= LAB_FTPL+$01
 	!16	LAB_LRMS-1		; LEFT$()	process string expression
 	!16	LAB_LRMS-1		; RIGHT$()		"
 	!16	LAB_LRMS-1		; MID$()		"
+	!16	$0000			; DISK	none
 
 ; action addresses for functions
 
@@ -8809,6 +8821,7 @@ LAB_FTBM	= LAB_FTBL+$01
 	!16	LAB_LEFT-1		; LEFT$()
 	!16	LAB_RIGHT-1		; RIGHT$()
 	!16	LAB_MIDS-1		; MID$()
+	!16	LAB_SNER-1		; DISK	not a function, do syntax error
 
 ; hierarchy and action addresses for operator
 
@@ -8982,6 +8995,8 @@ LBB_DEF
 	!raw	"EF",TK_DEF		; DEF
 LBB_DIM
 	!raw	"IM",TK_DIM		; DIM
+LBB_DISK
+	!raw	"ISK",TK_DISK	; DISK
 LBB_DOKE
 	!raw	"OKE",TK_DOKE	; DOKE note - "DOKE" must come before "DO"
 LBB_DO
@@ -9391,6 +9406,8 @@ LAB_KEYT
 	!16	LBB_RIGHTS		; RIGHT$
 	!8	5,'M'			;
 	!16	LBB_MIDS		; MID$
+	!8	4,'D'			;
+	!16	LBB_DISK		; DISK
 
 ; BASIC messages, mostly error messages
 
@@ -9413,15 +9430,18 @@ LAB_BAER
 	!16	ERR_CN		;$1E continue error
 	!16	ERR_UF		;$20 undefined function
 	!16 ERR_LD		;$22 LOOP without DO
+	!16	ERR_DN		;$24 device not present (IEC bus)
+	!16	ERR_DK		;$26 disk
+	!16	ERR_FF		;$28 file format
 
 ; I may implement these two errors to force definition of variables and
 ; dimensioning of arrays before use.
 
-;	.word ERR_UV		;$24 undefined variable
+;	.word ERR_UV		;$2A undefined variable
 
 ; the above error has been tested and works (see code and comments below LAB_1D8B)
 
-;	.word ERR_UA		;$26 undimensioned array
+;	.word ERR_UA		;$2C undimensioned array
 
 ERR_NF	!raw	"NEXT without FOR",$00
 ERR_SN	!raw	"Syntax",$00
@@ -9441,6 +9461,9 @@ ERR_ST	!raw	"String too complex",$00
 ERR_CN	!raw	"Can't continue",$00
 ERR_UF	!raw	"Undefined function",$00
 ERR_LD	!raw	"LOOP without DO",$00
+ERR_DN	!raw	"Device not present",$00
+ERR_DK	!raw	"Disk",$00
+ERR_FF	!raw	"File format",$00
 
 ;ERR_UV	!raw	"Undefined variable",$00
 
